@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+ url      = env("DATABASE_URL")
+}
+
+/* =========================
+   MODELS
+========================= */
+
+model Meet {
+  id        String   @id @default(uuid())
+  name      String
+  date      DateTime
+  venue     String
+  isActive  Boolean  @default(true)
+
+  events    Event[]
+  athletes  Athlete[]
+  attempts  Attempt[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  meetId      String
+  meet        Meet     @relation(fields: [meetId], references: [id], onDelete: Cascade)
+
+  name        String
+  code        String
+  maxAttempts Int      @default(3)
+
+  rules       Json
+  attempts    Attempt[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([meetId, code])
+}
+
+model Athlete {
+  id          String   @id @default(uuid())
+  meetId      String
+  meet        Meet     @relation(fields: [meetId], references: [id], onDelete: Cascade)
+
+  name        String
+  bodyweight  Float
+  attempts    Attempt[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Attempt {
+  id            String        @id @default(uuid())
+
+  athleteId     String
+  athlete       Athlete       @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  eventId       String
+  event         Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  meetId String
+  meet   Meet @relation(fields: [meetId], references: [id])
+
+  attemptNumber Int
+  weight        Float
+  status        AttemptStatus @default(PENDING)
+  judgeReason   String?
+
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@unique([athleteId, eventId, attemptNumber])
+}
+
+enum AttemptStatus {
+  PENDING
+  GOOD
+  NOLIFT
+}
+
